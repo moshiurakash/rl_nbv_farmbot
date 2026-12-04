@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+nbv_env/
+# data (not redistributed; see README)
+nbv_rl/data/
+Pheno4D/
+# training outputs (final checkpoints are added explicitly under models/)
+nbv_rl/runs/
+nbv_rl/results*/
+nbv_rl/rollouts/
+*.log
+# ROS 2 build products
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+# OS
+.DS_Store

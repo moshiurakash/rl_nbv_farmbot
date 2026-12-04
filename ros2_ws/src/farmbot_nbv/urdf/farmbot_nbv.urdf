@@ -1,0 +1,107 @@
+<?xml version="1.0"?>
+<!--
+  FarmBot for the RL next-best-view demo.
+  Same kinematic idea as farmbot_description/urdf/farmbot.urdf (3 prismatic axes), plus
+  a 2-DOF servo pan-tilt head (Yahboom-style) and a depth camera, sized to match the RL simulator:
+
+    base_link  = corner of the bed, ON the soil surface (z = 0). RL voxel (i,j,k) -> (i,j,k) * 5 mm here.
+    bed        = 2 m x 1 m reach (README values of farmbot_description; replace with your measured FarmBot)
+    x_axis     prismatic, 0 - 2.0 m           gantry bridge
+    y_axis     prismatic, 0 - 1.0 m           carriage along the bridge
+    z_axis     prismatic, 0 - 1.1 m DOWNWARD  carriage sits 1.25 m above the soil
+    pan_joint  revolute about vertical         (servo 1)
+    tilt_joint revolute about horizontal axis  (servo 2); positive = looking down
+    camera_link            x forward, y left, z up (ROS body convention, same as the RL simulator)
+    camera_optical_frame   z forward, x right, y down (what a real depth driver publishes)
+
+  The camera's optical centre is ON the tilt axis, 0.11 m below the carriage when z = 0, so
+  camera position = (x, y, 1.25 - 0.11 - z). tools/export_rollout.py uses exactly these numbers.
+-->
+<robot name="farmbot_nbv">
+  <material name="aluminum"><color rgba="0.49 0.53 0.57 1"/></material>
+  <material name="black"><color rgba="0.11 0.13 0.15 1"/></material>
+  <material name="wood"><color rgba="0.48 0.28 0.13 1"/></material>
+  <material name="soil"><color rgba="0.28 0.19 0.12 1"/></material>
+  <material name="orange"><color rgba="0.91 0.30 0.09 1"/></material>
+  <material name="servo_green"><color rgba="0.20 0.75 0.35 1"/></material>
+  <material name="camera_grey"><color rgba="0.25 0.25 0.28 1"/></material>
+  <material name="lens"><color rgba="0.05 0.05 0.08 1"/></material>
+
+  <!-- ===================================================================== bed -->
+  <link name="base_link">
+    <visual><origin xyz="1.0 0.5 -0.21" rpy="0 0 0"/><geometry><box size="2.30 1.30 0.40"/></geometry><material name="wood"/></visual>
+    <visual><origin xyz="1.0 0.5 -0.005" rpy="0 0 0"/><geometry><box size="2.16 1.16 0.01"/></geometry><material name="soil"/></visual>
+    <!-- x rails on both long sides -->
+    <visual><origin xyz="1.0 -0.10 0.025" rpy="0 0 0"/><geometry><box size="2.30 0.05 0.05"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="1.0 1.10 0.025" rpy="0 0 0"/><geometry><box size="2.30 0.05 0.05"/></geometry><material name="black"/></visual>
+  </link>
+
+  <!-- ===================================================================== x: gantry bridge -->
+  <link name="x_gantry">
+    <!-- bridge beam across the bed, slightly above the carriage -->
+    <visual><origin xyz="0 0.5 0.09" rpy="0 0 0"/><geometry><box size="0.09 1.35 0.09"/></geometry><material name="black"/></visual>
+    <!-- two legs down to the rails (z = 0.05 m above soil) -->
+    <visual><origin xyz="0 -0.10 -0.56" rpy="0 0 0"/><geometry><box size="0.08 0.06 1.30"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="0 1.10 -0.56" rpy="0 0 0"/><geometry><box size="0.08 0.06 1.30"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="0 -0.10 -1.17" rpy="0 0 0"/><geometry><box size="0.18 0.12 0.06"/></geometry><material name="orange"/></visual>
+    <visual><origin xyz="0 1.10 -1.17" rpy="0 0 0"/><geometry><box size="0.18 0.12 0.06"/></geometry><material name="orange"/></visual>
+  </link>
+  <joint name="x_axis" type="prismatic">
+    <parent link="base_link"/><child link="x_gantry"/>
+    <origin xyz="0 0 1.25" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    <limit lower="0" upper="2.0" effort="200" velocity="0.25"/>
+  </joint>
+
+  <!-- ===================================================================== y: carriage -->
+  <link name="y_carriage">
+    <visual><origin xyz="0 0 0.03" rpy="0 0 0"/><geometry><box size="0.16 0.19 0.16"/></geometry><material name="orange"/></visual>
+  </link>
+  <joint name="y_axis" type="prismatic">
+    <parent link="x_gantry"/><child link="y_carriage"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="0" upper="1.0" effort="100" velocity="0.20"/>
+  </joint>
+
+  <!-- ===================================================================== z: vertical tool bar (moves down) -->
+  <link name="z_tool">
+    <!-- the extrusion slides with the tool, so it sticks up above the bridge when the tool is low -->
+    <visual><origin xyz="0 0 0.53" rpy="0 0 0"/><geometry><box size="0.04 0.04 1.16"/></geometry><material name="aluminum"/></visual>
+    <visual><origin xyz="0 0 -0.035" rpy="0 0 0"/><geometry><box size="0.07 0.07 0.05"/></geometry><material name="orange"/></visual>
+  </link>
+  <joint name="z_axis" type="prismatic">
+    <parent link="y_carriage"/><child link="z_tool"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/><axis xyz="0 0 -1"/>
+    <limit lower="0" upper="1.1" effort="100" velocity="0.12"/>
+  </joint>
+
+  <!-- ===================================================================== pan servo (base disk) -->
+  <link name="pan_link">
+    <visual><origin xyz="0 0 0.015" rpy="0 0 0"/><geometry><cylinder radius="0.055" length="0.03"/></geometry><material name="servo_green"/></visual>
+    <!-- U bracket arms holding the tilt axis -->
+    <visual><origin xyz="0 0.032 -0.02" rpy="0 0 0"/><geometry><box size="0.02 0.004 0.06"/></geometry><material name="servo_green"/></visual>
+    <visual><origin xyz="0 -0.032 -0.02" rpy="0 0 0"/><geometry><box size="0.02 0.004 0.06"/></geometry><material name="servo_green"/></visual>
+  </link>
+  <joint name="pan_joint" type="revolute">
+    <parent link="z_tool"/><child link="pan_link"/>
+    <origin xyz="0 0 -0.06" rpy="0 0 0"/><axis xyz="0 0 1"/>
+    <limit lower="-6.3" upper="6.3" effort="2" velocity="3.0"/>
+  </joint>
+
+  <!-- ===================================================================== tilt servo + depth camera -->
+  <link name="camera_link">
+    <!-- depth camera body (about RealSense size: 9 cm wide) -->
+    <visual><origin xyz="-0.005 0 0" rpy="0 0 0"/><geometry><box size="0.025 0.09 0.025"/></geometry><material name="camera_grey"/></visual>
+    <visual><origin xyz="0.0085 0.0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.007" length="0.002"/></geometry><material name="lens"/></visual>
+  </link>
+  <joint name="tilt_joint" type="revolute">
+    <parent link="pan_link"/><child link="camera_link"/>
+    <origin xyz="0 0 -0.05" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="-0.2" upper="1.6" effort="2" velocity="3.0"/>
+  </joint>
+
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+</robot>
