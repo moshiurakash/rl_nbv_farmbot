@@ -84,7 +84,11 @@ def main():
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     roi, occ = np.array(roi), np.array(occ)
-    np.savez_compressed(args.out + ".npz", roi=roi, occ=occ, policy=args.policy, num_plants=args.num_plants)
+    # camera positions of EVERY episode (voxels), for travel-distance / gantry-time analysis (tools/travel.py)
+    n = min(len(p["pos"]) for p in paths)
+    pos = np.stack([np.asarray(p["pos"], np.float32)[:n] for p in paths])
+    np.savez_compressed(args.out + ".npz", roi=roi, occ=occ, policy=args.policy, num_plants=args.num_plants,
+                        pos=pos, epsilon=args.epsilon if args.policy == "rl" else 0.0)
     np.save(args.out + "_trajectory.npy", paths[0], allow_pickle=True)
     print(f"\n{args.policy}: final ROI coverage {roi[:, -1].mean():.3f} +- {roi[:, -1].std():.3f}, "
           f"occupied {occ[:, -1].mean():.3f} +- {occ[:, -1].std():.3f}  -> {args.out}.npz")

@@ -75,7 +75,7 @@ def main():
     env = make_env(cfg, seed=args.seed, max_steps=400, num_plants=4, random_plant_types=False,
                    pheno4d_split=args.split)
 
-    roi, occ, lengths = [], [], []
+    roi, occ, lengths, paths = [], [], [], []
     for ep in range(args.episodes):
         env.reset()                                                 # same scene as evaluate.py episode ep
         env.known[:] = 0                                            # forget the random start view
@@ -88,7 +88,7 @@ def main():
                 found_r += n_roi; found_o += n_occ
                 r_curve.append(found_r / env.obs_roi_total); o_curve.append(found_o / env.obs_occ_total)
                 path.append(pos)
-        roi.append(r_curve); occ.append(o_curve)
+        roi.append(r_curve); occ.append(o_curve); paths.append(np.array(path, np.float32))
         lengths.append(np.abs(np.diff(np.array(path), axis=0)).sum())   # gantry: x, y, z axes move separately
         print(f"four-view ep {ep + 1:2d}/{args.episodes}: {len(r_curve)} snapshots, ROI cov {r_curve[-1]:.3f}  "
               f"occ cov {o_curve[-1]:.3f}", flush=True)
@@ -96,7 +96,7 @@ def main():
     roi, occ = np.array(roi), np.array(occ)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     np.savez_compressed(args.out + ".npz", roi=roi, occ=occ, policy="fourview", num_plants=4,
-                        path_len=np.array(lengths))
+                        path_len=np.array(lengths), pos=np.stack(paths))   # pos: (episodes, snapshots, 3) voxels
     vox_cm = 0.5                                                    # 5 mm voxels
     print(f"\nfour-view: {roi.shape[1]} snapshots, final ROI coverage {roi[:, -1].mean():.3f} +- "
           f"{roi[:, -1].std():.3f}, occupied {occ[:, -1].mean():.3f}; gantry travel "

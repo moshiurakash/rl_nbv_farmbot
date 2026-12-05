@@ -23,4 +23,12 @@ python tools/compare.py --out $R/farmbot_low --title "FarmBot, low-reach z-axis"
   --eval "RL (LSTM)=$R/farmbot_low_lstm.npz" "Greedy NBV=$R/farmbot_low_greedy.npz" "4 views per plant=$R/farmbot_low_fourview.npz" \
          "RL, high-only gantry=$R/farmbot_lstm.npz" \
   --logs "high-only gantry=runs/farmbot/log.csv" "low-reach gantry=runs/farmbot_low/log.csv"
+# travel distance / scan time (needs camera paths: evaluate.py saves 'pos' since Dec 5; the high-only
+# gantry was re-evaluated with paths into $R/paths/, incl. the RL agent without exploration, eps = 0)
+P=$R/paths
+python tools/travel.py --out $R/farmbot_travel \
+  --runs "RL (eps 0.15)=$P/farmbot_lstm.npz" "RL (eps 0)=$P/farmbot_lstm_eps0.npz" "Greedy=$P/farmbot_greedy.npz" \
+         "Perimeter=$P/farmbot_perimeter.npz" "Random=$P/farmbot_random.npz" "4-view=$R/farmbot_fourview.npz"
+[ -f $R/farmbot_low_lstm.npz ] && python tools/travel.py --out $R/farmbot_low_travel \
+  --runs "RL=$R/farmbot_low_lstm.npz" "Greedy=$R/farmbot_low_greedy.npz" "4-view=$R/farmbot_low_fourview.npz"
 echo "tables and figures -> $R/"
