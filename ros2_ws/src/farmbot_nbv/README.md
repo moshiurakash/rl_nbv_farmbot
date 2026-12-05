@@ -26,10 +26,15 @@ source install/setup.zsh          # bash: source install/setup.bash
 ## Run
 
 ```bash
-ros2 launch farmbot_nbv nbv_demo.launch.py                     # the demo episode shipped in rollouts/
+ros2 launch farmbot_nbv nbv_demo.launch.py                     # trained RL agent (demo.npz = farmbot_low_rl_ep14)
+ros2 launch farmbot_nbv nbv_demo.launch.py rollout:=$PWD/src/farmbot_nbv/rollouts/farmbot_low_greedy_ep14.npz  # greedy, same scene
 ros2 launch farmbot_nbv nbv_demo.launch.py rate:=6 loop:=false # faster, play once
 ros2 launch farmbot_nbv nbv_demo.launch.py rollout:=/full/path/to/episode.npz
 ```
+
+Shipped episodes (low-reach FarmBot, test scene 14, 400 views, 4 Pheno4D test plants scaled to 30-50 cm):
+`farmbot_low_rl_ep14.npz` RL agent (eps 0.15 as in evaluation): leaf 0.945, stem 0.937;
+`farmbot_low_greedy_ep14.npz` greedy information gain: leaf 0.789, stem 0.639.
 
 ## Make a new episode (in the nbv_rl folder, with its Python environment)
 
