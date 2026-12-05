@@ -6,6 +6,8 @@ greenhouse with four plants. One `step()` = one camera action.
            m_t        : observation map, uint8 (20, 36, 18)
            delta_s_t  : relative pose change [dx, dy, dz, d_roll, d_pitch, d_yaw]  (6,)
     reward = 200 * new ROI voxels + 1 * new occupied voxels + 100 * new visited coverage cells
+             (- undo_penalty if the action reverses the previous one - no_gain_penalty if no new plant voxel;
+              both 0 unless set in the config's reward section)
 """
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -52,6 +54,7 @@ class P3DEnv:
         self.world, self.boxes = build_world(self.shape, [self.plants[n] for n in names], self.rng,
                                              cfg["plant_min_distance"], cfg["plant_margin"])
         self.known = np.zeros(self.shape, dtype=np.int8)        # everything starts UNKNOWN
+        self.prev_action = None                                  # for the undo penalty
 
         # totals for the metrics: all ROI/OCC voxels, and those visible from *somewhere*
         self.roi_total = int((self.world == ROI).sum())
@@ -163,6 +166,13 @@ class P3DEnv:
 
         w = self.reward_w
         reward = w["roi_weight"] * n_roi + w["occ_weight"] * n_occ + w["visit_weight"] * n_visit
+        # optional anti-dithering terms (Part B; 0 = paper reward). Actions come in opposite pairs
+        # (forward/backward, left/right, up/down, pitch+/-, yaw+/-) at indices 2k, 2k+1, so a ^ 1 undoes a.
+        prev = getattr(self, "prev_action", None)
+        undo = prev is not None and action == (prev ^ 1)
+        reward -= w.get("undo_penalty", 0) * undo
+        reward -= w.get("no_gain_penalty", 0) * (n_roi + n_occ == 0)
+        self.prev_action = action
         # (the original also checks "all ROI found", but compares against total + 1e-8, so in practice
         #  episodes always run to max_steps; we keep that behaviour)
         done = self.step_count >= self.max_steps
