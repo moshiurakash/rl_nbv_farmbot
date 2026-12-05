@@ -1,5 +1,7 @@
-numpy
-scipy
-torch
-pyyaml
-matplotlib
+# Tested with Python 3.15 on macOS (Apple silicon, CPU) and Python 3.11 on Linux.
+# Older/newer versions very likely work too; these are the versions the results were produced with.
+torch==2.15.0
+numpy==2.5.4
+scipy==1.18.1
+pyyaml==6.0.3
+matplotlib==3.11.2

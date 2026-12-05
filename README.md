@@ -34,21 +34,29 @@ results/                tables and figures
 docs/part_a/            Part A proposal, paper summary, talk
 ```
 
-## Quick start
+## Install
 ```bash
 cd nbv_rl
 python3 -m venv nbv_env && source nbv_env/bin/activate && pip install -r requirements.txt
-# data (not redistributed here, see below)
-python tools/convert_pheno4d.py --src /path/to/Pheno4D --out data/pheno4d
-python tools/scale_pheno4d.py --src data/pheno4d --out data/pheno4d_farmbot
-# all Part B experiments (about 3 days on a laptop CPU; resumable)
-bash run_partb.sh
-bash run_partb.sh status
+# or: conda env create -f environment.yml && conda activate nbv_rl
 ```
+Data: see [`nbv_rl/DATA.md`](nbv_rl/DATA.md) (download Pheno4D, then one conversion command).
+
+## One-command runs (from `nbv_rl/`)
+| Command | What | Time (laptop CPU) |
+|---|---|---|
+| `bash run_quick.sh` | smoke test of the whole pipeline: toy training, RL + greedy + random evaluation, table | ~5-15 min |
+| `bash run_partb.sh` | **all Part B experiments**: 8 training runs + all evaluations + tables (resumable; `status` shows progress) | ~3 days |
+| `bash make_tables.sh` | rebuild every table/figure from saved evaluations | seconds |
+
+Reproducibility: every run is fully defined by a config file (`config_*.yaml`) + command-line options, uses fixed
+seeds (training seed in the config, evaluation `--seed 12345` = the same 30 test scenes for every method), and logs
+every episode to `runs/<name>/log.csv`.
+
 ROS 2 demo: see `ros2_ws/src/farmbot_nbv/README.md`
 (`colcon build --packages-select farmbot_nbv && ros2 launch farmbot_nbv nbv_demo.launch.py`).
 
-## Data (not included)
+## Data (not included, see DATA.md)
 * **Pheno4D** (Schunck et al., PLOS ONE 2021, doi:10.1371/journal.pone.0256340) — download from the
   University of Bonn ([ipb.uni-bonn.de/data/pheno4d](https://www.ipb.uni-bonn.de/data/pheno4d/)) and convert
   with `tools/convert_pheno4d.py`. The converted voxel files are not redistributed here.
