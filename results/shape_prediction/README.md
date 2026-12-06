@@ -27,3 +27,11 @@ gain is filling in partly seen cells. Plant positions are assumed known (true on
 
 Next step (`config_farmbot_shape.yaml`, `run_shape.sh`): give the prediction to the RL agent as 5 extra
 observation channels (unknown voxels predicted to be plant, per ray segment).
+
+## RL with the prediction as input (`config_farmbot_shape.yaml`, `rl_with_prediction/`)
+
+5 extra observation channels (unknown voxels the U-Net predicts to be plant, per ray segment, U-Net run every 10 steps),
+everything else as the low-reach run. Training coverage peaked at 0.71 (episodes 61-100) and fell back to ~0.55-0.6,
+with a rising loss. Test (30 scenes): final model 0.613 +- 0.078 leaf / 0.484 stem vs 0.919 / 0.916 for the plain
+agent (lower in 30/30 scenes, p < 1e-8); episode-100 checkpoint 0.634 leaf. A negative result: the prediction is
+accurate on its own, but as an input it destabilised learning in this single-seed run.
