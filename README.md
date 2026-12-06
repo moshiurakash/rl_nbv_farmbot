@@ -9,7 +9,7 @@ much of the plants (leaves = regions of interest) as possible in a limited numbe
 
 | Part | What | Where |
 |---|---|---|
-| A | Reproduction of the paper's P3D experiment (synthetic pepper plants) | `nbv_rl/` (`config.yaml`), `docs/part_a/` |
+| A | Reproduction of the paper's P3D experiment (synthetic pepper plants) | `nbv_rl/` (`config.yaml`) |
 | B | Real plants (Pheno4D maize + tomato scans), held-out test plants | `config_pheno4d.yaml` |
 | B | Baselines: random, perimeter (fixed orbit), greedy information gain, fixed 4-view routine | `nbv/baselines.py`, `tools/four_view.py` |
 | B | Memory ablation: LSTM vs GRU vs Transformer vs frame stacking | `train.py --memory ...` |
@@ -31,7 +31,6 @@ ros2_ws/src/
   farmbot_description/  3-axis FarmBot URDF (RViz / Gazebo starter)
   farmbot_nbv/          FarmBot + pan-tilt + depth camera URDF, rollout player node, launch + RViz config
 results/                tables and figures
-docs/part_a/            Part A proposal, paper summary, talk
 ```
 
 ## Install
