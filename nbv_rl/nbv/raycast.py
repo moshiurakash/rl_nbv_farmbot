@@ -128,7 +128,7 @@ def make_obs_directions(cfg):
     return dirs
 
 
-def observation_map(known, pos, rot, local_dirs, cfg):
+def observation_map(known, pos, rot, local_dirs, cfg, classes=(UNKNOWN, FREE, OCC, ROI)):
     """
     Egocentric encoding of the known map (paper Fig. 4).
 
@@ -138,6 +138,7 @@ def observation_map(known, pos, rot, local_dirs, cfg):
 
     Returns uint8 array (4*|D|, W, H) = (20, 36, 18), channel order
         [unknown d0..d4, free d0..d4, occupied d0..d4, roi d0..d4]
+    `classes` picks other labels to count (used for the predicted-plant channels, see nbv/shape.py).
     """
     W, H, _ = local_dirs.shape
     D, dist = cfg["obs_layers"], cfg["obs_distance"]
@@ -149,6 +150,6 @@ def observation_map(known, pos, rot, local_dirs, cfg):
     safe = np.where(inside[..., None], idx, 0)
     vals = np.where(inside, known[safe[..., 0], safe[..., 1], safe[..., 2]], -1)   # -1 = outside world
     vals = vals.reshape(W, H, D, dist // D)
-    maps = [(vals == c).sum(axis=3) for c in (UNKNOWN, FREE, OCC, ROI)]    # each (W, H, D)
+    maps = [(vals == c).sum(axis=3) for c in classes]                       # each (W, H, D)
     obs = np.concatenate([m.transpose(2, 0, 1) for m in maps], axis=0)    # (4D, W, H)
     return obs.astype(np.uint8)

@@ -37,6 +37,13 @@ class P3DEnv:
             self.plants = load_plants(cfg["plant_types"])
         self.gantry = bool(cfg.get("gantry", False))            # FarmBot-style camera (see next_pose)
         self.local_obs_dirs = make_obs_directions(cfg)
+        # optional plant shape prediction (Part B): 5 extra observation channels = unknown voxels that the
+        # U-Net predicts to be plant, per ray segment. Off unless the config names a shape_model.
+        self.shape_pred = None
+        if cfg.get("shape_model"):
+            from .shape import ShapePredictor
+            self.shape_pred = ShapePredictor(cfg["shape_model"], cfg.get("shape_threshold", 0.5))
+            self.shape_every = cfg.get("shape_every", 10)
         self.shape = tuple(cfg["world_shape"])
         self.max_steps = cfg["max_steps"]
 
@@ -55,6 +62,7 @@ class P3DEnv:
                                              cfg["plant_min_distance"], cfg["plant_margin"])
         self.known = np.zeros(self.shape, dtype=np.int8)        # everything starts UNKNOWN
         self.prev_action = None                                  # for the undo penalty
+        self.pred_map = None                                     # predicted-plant map (shape_model only)
 
         # totals for the metrics: all ROI/OCC voxels, and those visible from *somewhere*
         self.roi_total = int((self.world == ROI).sum())
@@ -224,4 +232,12 @@ class P3DEnv:
 
     def _obs(self):
         m = observation_map(self.known, self.pos, self.rot, self.local_obs_dirs, self.cfg)
+        if self.shape_pred is not None:
+            if self.pred_map is None or self.step_count % self.shape_every == 0:      # U-Net every N steps
+                self.pred_map = self.shape_pred.predict_map(self.known, self.boxes)
+            else:                                                                  # drop what got seen
+                self.pred_map &= self.known == UNKNOWN
+            extra = observation_map(self.pred_map.view(np.int8), self.pos, self.rot, self.local_obs_dirs,
+                                    self.cfg, classes=(1,))
+            m = np.concatenate([m, extra])                                         # (25, 36, 18)
         return m, self.rel_move.copy()

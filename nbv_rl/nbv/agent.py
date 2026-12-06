@@ -24,7 +24,9 @@ class DDQNAgent:
         # memory = "lstm" (paper), "stack" (last N moves side by side) or "none" (current move only)
         self.memory = cfg.get("memory", "lstm")
         self.stack_len = cfg.get("stack_len", 5)
-        self.net = NBVQNet(n_actions, memory=self.memory, stack_len=self.stack_len).to(self.device)
+        self.in_channels = cfg.get("in_channels", 20)          # 25 with the shape-prediction channels
+        self.net = NBVQNet(n_actions, in_channels=self.in_channels, memory=self.memory,
+                           stack_len=self.stack_len).to(self.device)
         self.target = copy.deepcopy(self.net)
         self.opt = torch.optim.Adam(self.net.parameters(), lr=cfg["lr"], eps=cfg["adam_eps"])
         self.sched = torch.optim.lr_scheduler.MultiStepLR(self.opt, cfg["lr_milestones"], cfg["lr_decay"])
@@ -125,7 +127,8 @@ class DDQNAgent:
     def save(self, path):
         torch.save({"net": self.net.state_dict(), "target": self.target.state_dict(),
                     "opt": self.opt.state_dict(), "steps": self.total_steps,
-                    "arch": {"memory": self.memory, "stack_len": self.stack_len}}, path)
+                    "arch": {"memory": self.memory, "stack_len": self.stack_len,
+                             "in_channels": self.in_channels}}, path)
 
     def load_pretrained_encoder(self, path):
         """Copy a supervised-pretrained O-module (CNN) into the online and target networks.
