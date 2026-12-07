@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")/.."
 R=../results; O=../results_rebuilt
 mkdir -p $O
-M=$R/pheno4d_main; ME=$R/memory; H=$R/farmbot_high; L=$R/farmbot_low; F=$R/farmbot_full; S=$R/shape_prediction/rl_with_prediction
+M=$R/pheno4d_main; ME=$R/memory; H=$R/farmbot_high; L=$R/farmbot_low; F=$R/farmbot_full
 
 echo "== 1. Real plants (Pheno4D) vs. baselines"
 python tools/compare.py --out $O/main --title "Pheno4D test plants: RL vs. baselines" --ref "RL (LSTM)" \
@@ -49,12 +49,7 @@ python tools/compare.py --out $O/farmbot_full --title "Paper reward vs. full-pla
          "Full-plant reward, eps 0=$F/farmbot_full_lstm_eps0.npz" "Greedy NBV=$L/farmbot_low_greedy.npz" \
   --logs "paper reward=$L/farmbot_low_log.csv" "full-plant reward=$F/farmbot_full_log.csv"
 
-echo "== 8. RL with shape-prediction channels"
-python tools/compare.py --out $O/farmbot_shape --title "RL with plant shape prediction" --ref "RL (LSTM)" \
-  --eval "RL (LSTM)=$L/farmbot_low_lstm.npz" "RL + shape prediction=$S/farmbot_shape_lstm.npz" "Greedy NBV=$L/farmbot_low_greedy.npz" \
-  --logs "RL (LSTM)=$L/farmbot_low_log.csv" "RL + shape prediction=$S/farmbot_shape_log.csv"
-
-echo "== 9. Robot time and travel"
+echo "== 8. Robot time and travel"
 P=$H/paths
 python tools/travel.py --out $O/farmbot_high_travel \
   --runs "RL (eps 0.15)=$P/farmbot_lstm.npz" "RL (eps 0)=$P/farmbot_lstm_eps0.npz" "Greedy=$P/farmbot_greedy.npz" \

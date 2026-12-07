@@ -138,7 +138,7 @@ def observation_map(known, pos, rot, local_dirs, cfg, classes=(UNKNOWN, FREE, OC
 
     Returns uint8 array (4*|D|, W, H) = (20, 36, 18), channel order
         [unknown d0..d4, free d0..d4, occupied d0..d4, roi d0..d4]
-    `classes` picks other labels to count (used for the predicted-plant channels, see nbv/shape.py).
+    `classes` picks other labels to count.
     """
     W, H, _ = local_dirs.shape
     D, dist = cfg["obs_layers"], cfg["obs_distance"]

@@ -24,7 +24,7 @@ class DDQNAgent:
         # memory = "lstm" (paper), "stack" (last N moves side by side) or "none" (current move only)
         self.memory = cfg.get("memory", "lstm")
         self.stack_len = cfg.get("stack_len", 5)
-        self.in_channels = cfg.get("in_channels", 20)          # 25 with the shape-prediction channels
+        self.in_channels = cfg.get("in_channels", 20)          # number of observation channels
         self.net = NBVQNet(n_actions, in_channels=self.in_channels, memory=self.memory,
                            stack_len=self.stack_len).to(self.device)
         self.target = copy.deepcopy(self.net)

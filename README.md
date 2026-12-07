@@ -17,7 +17,6 @@ much of the plants (leaves = regions of interest) as possible in a limited numbe
 | B | Supervised pretraining of the CNN encoder, transferred to RL | `tools/make_pretrain_data.py`, `tools/pretrain_encoder.py` |
 | B | FarmBot gantry + 2-DOF pan-tilt camera (high-only and low-reach z-axis), plants scaled to the physical test size | `config_farmbot*.yaml`, `tools/scale_pheno4d.py` |
 | B | Full-plant reward (stem = leaf, anti-dithering penalties) | `config_farmbot_full.yaml` |
-| B | 3D U-Net plant shape prediction, and RL with the prediction as input | `tools/shape_*.py`, `nbv/shape.py`, `config_farmbot_shape.yaml` |
 | B | ROS 2 Jazzy demo: the FarmBot model executes a policy episode in RViz | `ros2_ws/src/farmbot_nbv/` |
 
 Results: `results/` (tables with mean ± std, 95 % CI and paired significance tests, coverage and training curves).
@@ -56,7 +55,7 @@ bash run.sh
 | `bash run.sh` | setup + all report tables + end-to-end smoke test | ~15-20 min |
 | `bash run.sh tables` | only rebuild the report tables and figures from `results/` | ~1 min |
 | `bash run.sh full` | **every Part B experiment from scratch** (12 training runs + evaluations; needs Pheno4D) | ~4 days |
-| `cd nbv_rl && bash run_fullplant.sh` / `bash run_shape.sh` | the two runs added after `run_partb.sh` (full-plant reward, RL + shape channels) | ~8 h / ~10 h |
+| `cd nbv_rl && bash run_fullplant.sh` | the run added after `run_partb.sh` (full-plant reward) | ~8 h |
 
 Manual install instead: `cd nbv_rl && python3 -m venv nbv_env && source nbv_env/bin/activate && pip install -r requirements.txt`
 (or `conda env create -f environment.yml`). Single experiments: `python train.py --config <config> --out runs/<name>` and
@@ -73,7 +72,7 @@ every episode to `runs/<name>/log.csv` (copies of all logs are in `results/`).
 | `pheno4d_pretrained_lstm.pt` | same, with the supervised-pretrained encoder | `--config config_pheno4d.yaml` |
 | `farmbot_high_lstm.pt` / `farmbot_low_lstm.pt` | FarmBot, camera kept high / low-reach | `config_farmbot.yaml` / `config_farmbot_low.yaml` |
 | `farmbot_full_lstm.pt` | FarmBot low-reach, full-plant reward | `config_farmbot_full.yaml` |
-| `pretrained_encoder.pt`, `shape_unet.pt` | supervised CNN encoder; 3D U-Net shape predictor | `train.py --pretrained`, `config_farmbot_shape.yaml` |
+| `pretrained_encoder.pt` | supervised-pretrained CNN encoder | `train.py --pretrained` |
 
 Example: `cd nbv_rl && python evaluate.py --config config_farmbot_low.yaml --policy rl --model ../models/farmbot_low_lstm.pt --out results/farmbot_low_lstm`
 (needs the scaled Pheno4D plants, see DATA.md).
