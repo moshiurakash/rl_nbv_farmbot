@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# config_demo.yaml = config_pheno4d.yaml with procedural DEMO plants (tools/make_demo_plants.py),
+# so the pipeline can be run without downloading Pheno4D. Only for checking that the code runs.
+# ---------------------------------------------------------------------------
+env:
+  world_shape: [400, 400, 150]        # voxels (x, y, z) -> 2 m x 2 m x 0.75 m at 5 mm/voxel
+  plant_source: pheno4d               # pepper (paper) | pheno4d
+  pheno4d_dir: data/demo_plants       # procedural demo plants (tools/make_demo_plants.py), NOT real plants
+  pheno4d_split: train                # which plants to use: train | test  (evaluate.py --split test)
+  pheno4d_min_leaf: 100               # skip seedling scans with < 100 leaf voxels (~12 cm^3 of leaf)
+  pheno4d_splits:
+    train: [M01, M02, M03, M04, M05, T01, T02, T03, T04, T05]
+    test:  [M06, M07, T06, T07]
+  num_plants: 4                       # 4 random scans (plant + day) per episode
+  random_plant_types: false           # evaluation (Table I) samples N plants with replacement
+  plant_min_distance: 50              # min distance between plant corners (voxels)
+  plant_margin: [30, 30]              # keep plants this far from the x/y walls
+  randomize_camera: true              # random start pose each episode (training + RL eval)
+  max_steps: 300                      # episode length while training (paper: 300)
+
+  # Camera (sensor) model  -- paper: 80 x 60 deg FOV, 300 cm range, 80 x 60 rays
+  hfov: 80.0
+  vfov: 60.0
+  hrays: 80
+  vrays: 60
+  sensor_range: 300
+
+  # Action step sizes. Paper text says 2 cm / 20 deg, but the code that produced
+  # the results uses 20 voxels (=20 cm) and 15 deg. We follow the code.
+  move_step: 20.0
+  rot_step: 15.0
+
+  # Observation map (paper Sec. IV-C-2): rays on a sphere around the camera
+  obs_h_range: [-180, 180]            # azimuth range (deg)  -> |W| = 36
+  obs_v_range: [0, 180]               # polar range (deg)    -> |H| = 18
+  obs_h_steps: 36
+  obs_v_steps: 18
+  obs_distance: 200                   # d_obs (voxels)
+  obs_layers: 5                       # |D| depth segments -> map is 4*5 = 20 x 36 x 18
+
+  visit_resolution: 16                # coverage ("visit") map cell size: 16x16x16 voxels
+
+  # Fraction of each plant's ROI / leaf voxels that can be seen from outside at all
+  # (precomputed by the authors). Used for "coverage of observable cells" (Fig. 6).
+  observable_roi_ratio: {VG07_6: 0.776, VG07_6_more_occ: 0.774, VG07_6_no_fruits: 1.0, VG07_6_one_fruit: 0.811}
+  observable_occ_ratio: {VG07_6: 0.980, VG07_6_more_occ: 0.981, VG07_6_no_fruits: 0.981, VG07_6_one_fruit: 0.981}
+
+reward:                               # R = alpha*N_roi + beta*N_occ + gamma*N_visit  (paper eq. in IV-C-4)
+  roi_weight: 200                     # alpha
+  occ_weight: 1                       # beta
+  visit_weight: 100                   # gamma
+
+agent:                                # Double DQN + prioritized episodic replay + LSTM
+  memory: lstm                        # T-Module memory: lstm (paper) | stack (last N moves side by side) | none
+  stack_len: 5                        # N for "stack" (same history length as the LSTM's seq_len)
+  gamma: 0.99
+  lr: 1.0e-4
+  adam_eps: 1.0e-6
+  lr_milestones: [500, 1000]          # episodes at which lr is halved
+  lr_decay: 0.5
+  batch_size: 32                      # number of sampled sequences per update
+  seq_len: 5                          # |N|: length of the pose-change history (paper: 5)
+  replay_capacity: 40000              # transitions
+  replay_start_episodes: 32           # start learning once this many episodes are stored
+  per_alpha: 0.6
+  per_eps: 1.0e-8
+  soft_tau: 0.01                      # target net soft update
+  target_update_interval: 20          # steps
+  update_interval: 1                  # gradient step every env step
+  eps_start: 0.5                      # epsilon-greedy, linear decay
+  eps_end: 0.1
+  eps_decay_steps: 20000
+
+train:
+  num_episodes: 1000                  # the authors evaluated their checkpoint at episode 700
+  eval_every: 10                      # one greedy test episode every N training episodes
+  save_every: 50
+  seed: 100
