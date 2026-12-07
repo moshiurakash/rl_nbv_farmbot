@@ -63,11 +63,18 @@ echo "== smoke test on $PLANTS"
 Q=results_quick; mkdir -p $Q
 python train.py --config $CFG --out runs/quick --episodes 10 --max-steps 100 --start-episodes 2 | tail -3
 python evaluate.py --config $CFG --policy rl --model runs/quick/model_10.pt --episodes 3 --max-steps 100 --out $Q/rl | tail -1
-python evaluate.py --config $CFG --policy rl --model ../models/pheno4d_lstm.pt --episodes 3 --max-steps 100 --out $Q/trained | tail -1
+TRAINED=""
+if [ -f ../models/pheno4d_lstm.pt ]; then
+  python evaluate.py --config $CFG --policy rl --model ../models/pheno4d_lstm.pt --episodes 3 --max-steps 100 --out $Q/trained | tail -1
+  TRAINED="Trained agent (700 episodes)=$Q/trained.npz"
+else
+  echo "   (models/ not present: download it from https://github.com/moshiurakash/rl_nbv_farmbot/tree/main/models to include the trained agent)"
+fi
 python evaluate.py --config $CFG --policy greedy --episodes 3 --max-steps 100 --out $Q/greedy | tail -1
 python evaluate.py --config $CFG --policy random --episodes 3 --max-steps 100 --out $Q/random | tail -1
-python tools/compare.py --out $Q/quick --title "Smoke test: 3 scenes x 100 views on $PLANTS" --ref "Trained agent (700 episodes)" \
-  --eval "Trained agent (700 episodes)=$Q/trained.npz" "Toy agent (10 episodes)=$Q/rl.npz" "Greedy NBV=$Q/greedy.npz" "Random=$Q/random.npz" \
+REF="Toy agent (10 episodes)"; [ -n "$TRAINED" ] && REF="Trained agent (700 episodes)"
+python tools/compare.py --out $Q/quick --title "Smoke test: 3 scenes x 100 views on $PLANTS" --ref "$REF" \
+  --eval ${TRAINED:+"$TRAINED"} "Toy agent (10 episodes)=$Q/rl.npz" "Greedy NBV=$Q/greedy.npz" "Random=$Q/random.npz" \
   --logs "toy agent=runs/quick/log.csv" > /dev/null
 echo
 cat $Q/quick_table.md
