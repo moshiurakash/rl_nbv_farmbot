@@ -33,6 +33,7 @@ ros2_ws/src/
   farmbot_nbv/          FarmBot + pan-tilt + depth camera URDF, rollout player node, launch + RViz config
 results/                saved evaluations (.npz), logs, tables and figures of every experiment
 models/                 final trained agents and networks
+media/                  demo video (RViz)
 run.sh                  the one command (setup + report tables + smoke test)
 ```
 
@@ -79,7 +80,19 @@ Example: `cd nbv_rl && python evaluate.py --config config_farmbot_low.yaml --pol
 
 ROS 2 demo: see `ros2_ws/src/farmbot_nbv/README.md`
 (`colcon build --packages-select farmbot_nbv && ros2 launch farmbot_nbv nbv_demo.launch.py`).
-Recorded demo video: [DEMO VIDEO LINK]
+## Demo video
+**[`media/farmbot_rviz_demo.mp4`](media/farmbot_rviz_demo.mp4)** (1 min 41 s, recorded in RViz on macOS)
+
+The trained RL agent (`models/farmbot_low_lstm.pt`, low-reach FarmBot) scans 4 held-out Pheno4D test plants
+(scaled to 30-50 cm) on test scene 14. Each policy action becomes a camera pose, and closed-form inverse
+kinematics turns it into the FarmBot's joints (gantry x, y, z and the pan and tilt servos).
+
+* faint green / brown = the true plants (leaves / stem); bright = what the camera has discovered so far
+* blue line = camera path; yellow pyramid = the camera's field of view
+* text = policy, step and leaf / stem coverage: it reaches **94 % of the leaves and 94 % of the stem in 400 views**
+  (greedy information gain on the same scene: 79 % / 64 %)
+
+Replay it yourself: `ros2 launch farmbot_nbv nbv_demo.launch.py` (see `ros2_ws/src/farmbot_nbv/README.md`).
 
 ## Data (not included, see DATA.md)
 * **Pheno4D** (Schunck et al., PLOS ONE 2021, doi:10.1371/journal.pone.0256340) — download from the
