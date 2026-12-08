@@ -94,12 +94,29 @@ kinematics turns it into the FarmBot's joints (gantry x, y, z and the pan and ti
 
 Replay it yourself: `ros2 launch farmbot_nbv nbv_demo.launch.py` (see `ros2_ws/src/farmbot_nbv/README.md`).
 
-## Data (not included, see DATA.md)
-* **Pheno4D** (Schunck et al., PLOS ONE 2021, doi:10.1371/journal.pone.0256340) — download from the
-  University of Bonn ([ipb.uni-bonn.de/data/pheno4d](https://www.ipb.uni-bonn.de/data/pheno4d/)) and convert
-  with `tools/convert_pheno4d.py`. The converted voxel files are not redistributed here.
-* **Synthetic pepper plants** for the Part A reproduction come from the authors' code
-  ([zengxyu/vpp-learning](https://github.com/zengxyu/vpp-learning)); convert with `tools/convert_plants.py`.
+## Getting the real plants (Pheno4D): step by step
+The code runs without it (demo plants), but every real result uses Pheno4D. It is free for research but has no
+redistribution licence, so it is not included here.
+
+1. **Download.** Open https://www.ipb.uni-bonn.de/data/pheno4d/ (University of Bonn) and download the maize and the
+   tomato point clouds. Unzip everything into one folder, e.g. `~/Pheno4D/`. Sub-folders are fine.
+2. **Check.** The labelled scans have `_a` in their name, e.g. `M01_0313_a.txt` or `M01_0313_a.xyz`
+   (M = maize, T = tomato, then the scan date). Only these are used; unlabelled scans are ignored.
+3. **Convert** (from `nbv_rl/`, with the Python environment active):
+   ```bash
+   python tools/convert_pheno4d.py --src ~/Pheno4D --out data/pheno4d                 # 5 mm voxels, ~5 min
+   python tools/scale_pheno4d.py  --src data/pheno4d --out data/pheno4d_farmbot        # FarmBot only, ~10 min
+   ```
+   The first command writes one `.npz` per labelled scan (stem / leaf voxels + how much of each can be seen from
+   outside). The second resizes them to the 30-50 cm plants of the physical FarmBot test (seedlings with fewer
+   than 100 leaf voxels are left out of the experiments).
+4. **Run.** `bash run.sh` now finds `nbv_rl/data/pheno4d/` and runs the smoke test on the real held-out test plants
+   (M06, M07, T06, T07) instead of the demo plants. All other commands (`train.py`, `evaluate.py`,
+   `run_partb.sh`) read the same folders through the config files (`pheno4d_dir`).
+
+Other data: the **synthetic pepper plants** for the Part A reproduction come from the authors' code
+([zengxyu/vpp-learning](https://github.com/zengxyu/vpp-learning)); convert with `tools/convert_plants.py`.
+Sources, licences and the train / test split: [`nbv_rl/DATA.md`](nbv_rl/DATA.md).
 
 ## Credits
 Method and original code: X. Zeng, T. Zaenker, M. Bennewitz (University of Bonn).
