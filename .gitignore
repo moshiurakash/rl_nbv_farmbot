@@ -18,3 +18,4 @@ ros2_ws/log/
 # OS
 .DS_Store
 results_rebuilt/
+results_reproduced/

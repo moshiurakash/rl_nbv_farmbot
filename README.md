@@ -38,24 +38,35 @@ run.sh                  the one command (setup + report tables + smoke test)
 ```
 
 ## Run it: one command
+**From the course ZIP** (code, results, the main trained agent and the converted Pheno4D plants are all included):
+```bash
+cd code
+bash run.sh
+```
+**From GitHub** (the Pheno4D plants are not redistributed here: add them first as in *Getting the real plants*
+below, or the script runs on generated demo plants and skips step 4):
 ```bash
 git clone https://github.com/moshiurakash/rl_nbv_farmbot.git && cd rl_nbv_farmbot
 bash run.sh
 ```
-`run.sh` (about 15-20 min on a laptop CPU, Python 3.10+):
-1. sets up Python: uses `python3` if it already has the packages, otherwise creates `.venv/` and installs
+`run.sh` does everything in one go (about 1 hour on a laptop CPU, Python 3.10+):
+1. **sets up Python**: uses `python3` if it already has the packages, otherwise creates `.venv/` and installs
    `nbv_rl/requirements.txt` (exact versions used; falls back to current versions if they are not available);
-2. **rebuilds every table and figure of the report** from the saved evaluations in `results/` -> `results_rebuilt/`;
-3. **runs the pipeline end to end** (smoke test): trains a small agent for 10 episodes, then evaluates it, the
-   greedy and random baselines and the shipped trained agent (`models/pheno4d_lstm.pt`) on 3 scenes -> `nbv_rl/results_quick/`.
-   It uses the real Pheno4D scans if `nbv_rl/data/pheno4d/` exists, otherwise it generates simple procedural
-   demo plants, so it runs **without any download** (numbers on demo plants only show that the code works).
+2. **rebuilds every table and figure of the report** from the saved evaluations in `results/` -> `results_rebuilt/` (~1 min);
+3. **smoke test of the whole pipeline** (~5 min): trains a small agent for 10 episodes, then evaluates it, the trained
+   agent (`models/pheno4d_lstm.pt`), greedy and random on 3 short scenes -> `nbv_rl/results_quick/`;
+4. **re-runs the main experiment of the report** (~50 min): the trained agent and the greedy, perimeter and random
+   baselines on **the same 30 test scenes** (held-out Pheno4D plants, 400 views each, seed 12345), with paired tests,
+   and prints the new numbers next to the report's -> `results_reproduced/`. If it is interrupted, run it again:
+   finished evaluations are kept.
 
 | Command | What | Time (laptop CPU) |
 |---|---|---|
-| `bash run.sh` | setup + all report tables + end-to-end smoke test | ~15-20 min |
-| `bash run.sh tables` | only rebuild the report tables and figures from `results/` | ~1 min |
-| `bash run.sh full` | **every Part B experiment from scratch** (12 training runs + evaluations; needs Pheno4D) | ~4 days |
+| `bash run.sh` | all four steps above | ~1 h |
+| `bash run.sh quick` | steps 1-3 (setup, report tables, smoke test) | ~7 min |
+| `bash run.sh eval` | steps 1 and 4 (re-run of the 30-scene main experiment) | ~50 min |
+| `bash run.sh tables` | steps 1 and 2 (report tables and figures only) | ~1 min |
+| `bash run.sh full` | **every Part B experiment from scratch**, training included (needs Pheno4D) | ~4 days |
 | `cd nbv_rl && bash run_fullplant.sh` | the run added after `run_partb.sh` (full-plant reward) | ~8 h |
 
 Manual install instead: `cd nbv_rl && python3 -m venv nbv_env && source nbv_env/bin/activate && pip install -r requirements.txt`
